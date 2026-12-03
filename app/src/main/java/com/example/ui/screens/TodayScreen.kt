@@ -1,14 +1,6 @@
 package com.example.ui.screens
 
-import android.Manifest
-import android.content.pm.PackageManager
 import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,8 +36,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,7 +52,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
 import com.example.R
 import com.example.data.StepTrackerState
 import com.example.model.AvatarConfig
@@ -84,8 +73,6 @@ fun TodayScreen(
     stepState: StepTrackerState,
     squadsState: UiState<List<Squad>>,
     powerUpRemainingSeconds: Long,
-    onStartSensor: () -> Unit,
-    onStopSensor: () -> Unit,
     onLogManualWalk: (Int, String) -> Unit,
     onOpenCrate: () -> Unit,
     onActivatePowerUp: (PowerUpType) -> Unit,
@@ -95,35 +82,6 @@ fun TodayScreen(
 ) {
     val context = LocalContext.current
     val needsRuntimePermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
-
-    var hasActivityPermission by remember {
-        mutableStateOf(
-            !needsRuntimePermission || ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.ACTIVITY_RECOGNITION
-            ) == PackageManager.PERMISSION_GRANTED
-        )
-    }
-    var permissionDenied by remember { mutableStateOf(false) }
-    var showLogWalkDialog by remember { mutableStateOf(false) }
-
-    val permissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        hasActivityPermission = granted
-        permissionDenied = !granted
-        if (granted) onStartSensor()
-    }
-
-    LaunchedEffect(hasActivityPermission) {
-        if (hasActivityPermission) {
-            onStartSensor()
-        }
-    }
-
-    DisposableEffect(Unit) {
-        onDispose { onStopSensor() }
-    }
 
     val profile = (profileState as? UiState.Success)?.data
     val dailyGoal = profile?.dailyGoal ?: 8000L
@@ -197,47 +155,6 @@ fun TodayScreen(
                             color = MaterialTheme.colorScheme.onSecondaryContainer,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                         )
-                    }
-                }
-            }
-
-            // Runtime Permission Card (if needed)
-            if (needsRuntimePermission && !hasActivityPermission) {
-                item {
-                    Card(
-                        shape = RoundedCornerShape(24.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer
-                        )
-                    ) {
-                        Column(modifier = Modifier.padding(18.dp)) {
-                            Text(
-                                text = stringResource(R.string.permission_steps_title),
-                                style = MaterialTheme.typography.titleLarge,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = if (permissionDenied) {
-                                    "Physical Activity permission was denied. Enable it in Settings or tap below to retry—or log walks manually anytime!"
-                                } else {
-                                    stringResource(R.string.permission_steps_desc)
-                                },
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Button(
-                                onClick = {
-                                    permissionLauncher.launch(Manifest.permission.ACTIVITY_RECOGNITION)
-                                },
-                                modifier = Modifier.testTag("enable_step_sensor_button")
-                            ) {
-                                Icon(Icons.Filled.Sensors, contentDescription = null)
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(stringResource(R.string.permission_steps_cta))
-                            }
-                        }
                     }
                 }
             }
